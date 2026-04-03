@@ -103,6 +103,12 @@ th {
     color: #8b2222;
 }
 
+.msg.warning {
+    background: #fff8e6;
+    color: #6b4e00;
+    border: 1px solid #e6d088;
+}
+
 .empty {
     padding: 0.5rem 0.65rem;
     background: #f5f5f5;

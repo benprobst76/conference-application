@@ -3,6 +3,22 @@ declare(strict_types=1);
 $title = 'Attendees';
 require __DIR__ . '/partials/header.php';
 
+/**
+ * Count of students assigned to a hotel room, optionally excluding one attendee (e.g. while editing).
+ */
+function countStudentsInHotelRoom(int $roomNumber, ?int $excludeAttendeeId = null): int
+{
+    $sql = 'SELECT COUNT(*) AS c FROM Attendee WHERE TYPE = \'Student\' AND HRNum = :room';
+    $params = ['room' => $roomNumber];
+    if ($excludeAttendeeId !== null) {
+        $sql .= ' AND ID <> :exclude_id';
+        $params['exclude_id'] = $excludeAttendeeId;
+    }
+    $row = fetchOneRow($sql, $params);
+
+    return (int) ($row['c'] ?? 0);
+}
+
 $allowedTypes = ['Student', 'Professional', 'Sponsor'];
 $typeFilter = $_GET['type'] ?? '';
 $nameFilter = trim($_GET['name'] ?? '');
@@ -18,7 +34,14 @@ $companiesByName = [];
 $rooms = fetchAllRows('SELECT NUMBER, Beds FROM HotelRoom ORDER BY NUMBER');
 $sponsorCompanies = fetchAllRows('SELECT NAME FROM SponsorCompany ORDER BY NAME');
 foreach ($rooms as $room) {
-    $roomsById[(int) $room['NUMBER']] = true;
+    $roomsById[(int) $room['NUMBER']] = (int) $room['Beds'];
+}
+$occupancyRows = fetchAllRows(
+    'SELECT HRNum AS room, COUNT(*) AS c FROM Attendee WHERE TYPE = \'Student\' AND HRNum IS NOT NULL GROUP BY HRNum'
+);
+$occupancyByRoom = [];
+foreach ($occupancyRows as $row) {
+    $occupancyByRoom[(int) $row['room']] = (int) $row['c'];
 }
 foreach ($sponsorCompanies as $company) {
     $companiesByName[$company['NAME']] = true;
@@ -47,6 +70,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!isset($roomsById[$room])) {
                     throw new RuntimeException('Selected hotel room does not exist.');
                 }
+                $beds = $roomsById[$room];
+                if (countStudentsInHotelRoom($room) >= $beds) {
+                    throw new RuntimeException('That hotel room has no beds available.');
+                }
                 $hrNum = $room;
             } elseif ($type === 'Sponsor') {
                 if ($sponsor === '') {
@@ -69,6 +96,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'sponsor' => $sponsorCompany,
                 ]
             );
+            if ($type !== 'Student' && $room > 0) {
+                $_SESSION['flash_warning'] = 'Only students can be assigned to a hotel room; the room you selected was not used.';
+            }
             setFlashMessage('success', 'Attendee added successfully.');
         } elseif ($action === 'edit') {
             $id = (int) ($_POST['id'] ?? 0);
@@ -93,6 +123,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 if (!isset($roomsById[$room])) {
                     throw new RuntimeException('Selected hotel room does not exist.');
+                }
+                $beds = $roomsById[$room];
+                if (countStudentsInHotelRoom($room, $id) >= $beds) {
+                    throw new RuntimeException('That hotel room has no beds available.');
                 }
                 $hrNum = $room;
             } elseif ($type === 'Sponsor') {
@@ -124,6 +158,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $flash = pullFlashMessage();
 $message = $flash !== null && $flash['type'] === 'success' ? $flash['text'] : null;
 $error = $flash !== null && $flash['type'] === 'error' ? $flash['text'] : null;
+$warning = null;
+if (isset($_SESSION['flash_warning'])) {
+    $warning = $_SESSION['flash_warning'];
+    unset($_SESSION['flash_warning']);
+}
 
 $where = [];
 $params = [];
@@ -179,6 +218,7 @@ if ($editAttendeeId > 0) {
 ?>
 <h2>Conference Attendees</h2>
 <?php if ($message !== null): ?><p class="msg success"><?= h($message) ?></p><?php endif; ?>
+<?php if ($warning !== null): ?><p class="msg warning"><?= h($warning) ?></p><?php endif; ?>
 <?php if ($error !== null): ?><p class="msg error"><?= h($error) ?></p><?php endif; ?>
 
 <h3>Search and Filter</h3>
@@ -251,7 +291,16 @@ if ($editAttendeeId > 0) {
             <select name="room" required>
                 <option value="">Select room</option>
                 <?php foreach ($rooms as $room): ?>
-                    <option value="<?= h((string) $room['NUMBER']) ?>" <?= (int) $editingAttendee['HRNum'] === (int) $room['NUMBER'] ? 'selected' : '' ?>>
+                    <?php
+                    $roomNum = (int) $room['NUMBER'];
+                    $roomBeds = (int) $room['Beds'];
+                    $occ = $occupancyByRoom[$roomNum] ?? 0;
+                    $currentRoom = (int) ($editingAttendee['HRNum'] ?? 0);
+                    if ($occ >= $roomBeds && $roomNum !== $currentRoom) {
+                        continue;
+                    }
+                    ?>
+                    <option value="<?= h((string) $room['NUMBER']) ?>" <?= $currentRoom === $roomNum ? 'selected' : '' ?>>
                         <?= h((string) $room['NUMBER']) ?> (Beds: <?= h((string) $room['Beds']) ?>)
                     </option>
                 <?php endforeach; ?>
@@ -294,6 +343,14 @@ if ($editAttendeeId > 0) {
         <select name="room">
             <option value="">Select room</option>
             <?php foreach ($rooms as $room): ?>
+                <?php
+                $roomNum = (int) $room['NUMBER'];
+                $roomBeds = (int) $room['Beds'];
+                $occ = $occupancyByRoom[$roomNum] ?? 0;
+                if ($occ >= $roomBeds) {
+                    continue;
+                }
+                ?>
                 <option value="<?= h((string) $room['NUMBER']) ?>">
                     <?= h((string) $room['NUMBER']) ?> (Beds: <?= h((string) $room['Beds']) ?>)
                 </option>
