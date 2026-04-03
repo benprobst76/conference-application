@@ -1,0 +1,153 @@
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f7f8fa;
+    color: #202124;
+}
+
+.site-header {
+    background: #17324d;
+    color: #fff;
+    padding: 1rem 1.5rem;
+}
+
+.site-header h1 {
+    margin: 0 0 0.5rem;
+    font-size: 1.4rem;
+}
+
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+nav a {
+    color: #fff;
+    text-decoration: none;
+    padding: 0.35rem 0.55rem;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 4px;
+    font-size: 0.9rem;
+}
+
+main {
+    max-width: 1100px;
+    margin: 1.5rem auto;
+    background: #fff;
+    padding: 1rem 1.25rem 1.5rem;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+h2 {
+    margin-top: 0;
+}
+
+form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    align-items: end;
+    margin-bottom: 1rem;
+    padding: 0.75rem;
+    background: #f4f7fb;
+    border-radius: 6px;
+}
+
+label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: 0.9rem;
+}
+
+input, select, button {
+    font: inherit;
+    padding: 0.4rem 0.45rem;
+}
+
+button {
+    cursor: pointer;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 1.2rem;
+}
+
+th, td {
+    border: 1px solid #d7dce3;
+    padding: 0.45rem 0.55rem;
+    text-align: left;
+}
+
+th {
+    background: #eef3f9;
+}
+
+.msg {
+    padding: 0.55rem 0.7rem;
+    border-radius: 4px;
+    margin-bottom: 0.8rem;
+}
+
+.msg.success {
+    background: #e8f6eb;
+    color: #215d2f;
+}
+
+.msg.error {
+    background: #fce9e9;
+    color: #8b2222;
+}
+
+.empty {
+    padding: 0.5rem 0.65rem;
+    background: #f5f5f5;
+    border-radius: 4px;
+}
+
+.hero {
+    width: 100%;
+    border-radius: 8px;
+    margin: 0.75rem 0 1rem;
+}
+
+.site-footer {
+    text-align: center;
+    padding: 0.75rem;
+    color: #59636f;
+}
+
+.grid-two {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 1rem;
+}
+
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.75rem;
+    margin: 0 0 1rem;
+}
+
+.kpi-card {
+    background: #f4f7fb;
+    border: 1px solid #d7dce3;
+    border-radius: 6px;
+    padding: 0.65rem 0.75rem;
+}
+
+.kpi-card h3 {
+    margin: 0;
+    font-size: 0.95rem;
+}
+
+.kpi-card p {
+    margin: 0.35rem 0 0;
+    font-size: 1.4rem;
+    font-weight: bold;
+}
